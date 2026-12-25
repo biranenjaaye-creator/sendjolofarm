@@ -47,6 +47,7 @@ textarea{width:100%;background:var(--bg);border:1px solid var(--br);border-radiu
 .ph{display:flex;gap:6px;flex-wrap:wrap}.ph figure{margin:0;width:90px}.ph img{width:90px;height:90px;object-fit:cover;border-radius:8px}.ph figcaption{font-size:11px;color:var(--mut)}
 @media print{nav,.noprint{display:none!important}body{padding-bottom:0}details:not([open])>*:not(summary){display:block}}
 header{position:relative}.dd{position:absolute;z-index:30;right:16px;top:58px;background:var(--card);border:1px solid var(--br);border-radius:12px;padding:6px;min-width:230px;box-shadow:0 8px 24px rgba(0,0,0,.18)}.dd[hidden]{display:none}.dd button{display:flex;width:100%;gap:10px;align-items:center;background:none;color:var(--tx);text-align:left;padding:10px 12px;font-weight:500}.dd button.on{background:var(--acs);color:var(--ac);font-weight:700}
+.bar{height:8px;background:var(--br);border-radius:99px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ac);border-radius:99px}.al{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--br)}.al:first-of-type{border-top:0}.al .d{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px}.d-r{background:var(--r)}.d-o{background:var(--o)}.d-y{background:var(--y)}.d-g{background:var(--ac)}
 .note{font-size:12px;color:var(--mut);text-align:center;margin:14px 0}
 </style>
 </head>
@@ -110,7 +111,7 @@ const dt=(k,i,o)=>`<details class="card" ${OP[k+i]?"open":""} ontoggle="OP['${k+
 const V={
 dash(){const T=totals(),o=S.act.filter(a=>!a.ok),cr=S.parc.filter(p=>p.u=="Maximale"||p.u=="Haute").length,lo=S.stk.filter(s=>s.q<=s.s).length,
  due=S.rem.map((r,i)=>({r,i,l:dif(TD(),r.last)-r.every})).filter(x=>x.l>=0),ur=o.filter(a=>a.u=="Maximale"||a.u=="Haute");
- return `<div class="grid"><div class="stat"><b style="color:var(--r)">${cr}</b><span>parcelles en alerte</span></div><div class="stat"><b>${o.length}</b><span>actions ouvertes</span></div>
+ return brief()+glob()+`<h2>Chiffres clés</h2><div class="grid"><div class="stat"><b style="color:var(--r)">${cr}</b><span>parcelles en alerte</span></div><div class="stat"><b>${o.length}</b><span>actions ouvertes</span></div>
  ${ok("fin")?`<div class="stat"><b>${fmt(T.m)}</b><span>marge globale</span></div>`:`<div class="stat"><b>${due.length}</b><span>rappels dus</span></div>`}
  <div class="stat"><b style="color:${lo?"var(--o)":"var(--ac)"}">${lo}</b><span>stocks sous le seuil</span></div></div>
  <div class="grid" style="margin-top:10px"><div class="stat"><b>${(Math.round(10*S.parc.reduce((a,p)=>a+(p.ha||0),0))/10).toLocaleString("fr-FR")} ha</b><span>suivis · programme 10 ha · 45 ha cultivables</span></div><div class="stat"><b>${S.bas.filter(b=>b.st=="En élevage").length}/${S.bas.length}</b><span>bassins en élevage</span></div></div>
@@ -160,6 +161,28 @@ rap(){return S.rap.map((r,i)=>{const n=r.items.filter(x=>x.ok).length,pc=Math.ro
  `<h2>Nouveau rapport</h2><div class="card"><div class="row"><input id="rt" placeholder="Titre (ex. Consultation n°3)"><input id="rd" type="date" value="${TD()}"></div><div class="row"><textarea id="ri" rows="4" placeholder="Une recommandation par ligne"></textarea></div><div class="row"><button onclick="addRap()">Enregistrer</button></div></div>`},
 elv(){return `<h2>Élevage</h2><div class="card">${S.elv.map((e,i)=>{const l=e.v?dif(e.v,TD()):null;return `<div class="row sp"><div>${esc(e.n)} <b>${e.q}</b><div class="mut">${e.v?"vaccin le "+esc(e.v):"pas de vaccin planifié"} ${l!==null&&l<=14?'<span class="badge b-o">'+(l<0?"en retard":"dans "+l+" j")+"</span>":""}</div></div><div class="row"><button class="alt" onclick="eq(${i},-1)">−</button><button class="alt" onclick="eq(${i},1)">+</button><button class="alt" onclick="dl('elv',${i})">${DL=="elv"+i?"?":"🗑"}</button></div></div>`}).join("")||"<span class='mut'>Aucun animal enregistré.</span>"}</div>
  <h2>Ajouter un groupe</h2><div class="card"><div class="row"><input id="en" placeholder="Espèce (vaches, chèvres, poules…)"><input id="eq" type="number" inputmode="numeric" placeholder="Effectif"></div><div class="row"><input id="ev" type="date"><button onclick="addE()">Ajouter</button></div></div>`}};
+const jn=a=>a.map(esc).join(", "),
+brief=()=>{const t=TD(),o=S.act.filter(a=>!a.ok),A=[];
+if(ok("parc")){const c=S.parc.filter(p=>p.u=="Maximale"||p.u=="Haute").map(p=>p.n);if(c.length)A.push(["r","\ud83c\udf3f "+c.length+" parcelle"+(c.length>1?"s":"")+" en alerte",jn(c)]);
+const f=S.parc.filter(p=>p.sd&&p.cy&&dif(add(p.sd,p.cy),t)>=0&&dif(add(p.sd,p.cy),t)<=7).map(p=>p.n+" (dans "+dif(add(p.sd,p.cy),t)+" j)");if(f.length)A.push(["o","\u23f3 Cycle bient\u00f4t termin\u00e9",jn(f)])}
+if(ok("act")){const u=o.filter(a=>a.u=="Maximale"||a.u=="Haute");if(u.length)A.push(["r","\u2705 "+u.length+" action"+(u.length>1?"s":"")+" urgente"+(u.length>1?"s":""),jn(u.slice(0,4).map(a=>a.t))+(u.length>4?" \u2026":"")])}
+const rd=S.rem.filter(r=>dif(t,r.last)-r.every>=0).map(r=>r.t);if(rd.length)A.push(["o","\ud83d\udd14 Rappels du jour",jn(rd)]);
+if(ok("stk")){const l=S.stk.filter(s=>s.q<=s.s).map(s=>s.n);if(l.length)A.push(["o","\ud83d\udce6 Stocks \u00e0 r\u00e9approvisionner",jn(l)])}
+if(ok("elv")){const v=S.elv.filter(e=>e.v&&dif(e.v,t)<=14).map(e=>e.n+(dif(e.v,t)<0?" (en retard)":" (dans "+dif(e.v,t)+" j)"));if(v.length)A.push(["o","\ud83d\udc04 Vaccins \u00e0 pr\u00e9voir",jn(v)])}
+if(ok("ferm")){const m=S.mach.filter(x=>x.st!="Disponible").map(x=>x.n+" ("+x.st.toLowerCase()+")"),i=S.inf.filter(x=>x.st!="OK").map(x=>x.n+" ("+x.st.toLowerCase()+")");if(m.length)A.push(["r","\ud83d\ude9c Mat\u00e9riel indisponible",jn(m)]);if(i.length)A.push(["o","\ud83c\udfed Infrastructures \u00e0 v\u00e9rifier",jn(i)])}
+if(ok("pisc")){const b=S.bas.filter(x=>x.st=="P\u00eache en cours"||x.st=="Entretien").map(x=>x.n+" ("+x.st.toLowerCase()+")");if(b.length)A.push(["y","\ud83d\udc1f Bassins \u00e0 suivre",jn(b)])}
+const d=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+return `<h2>\ud83d\udcc5 Infos du jour</h2><div class="card"><div class="row sp"><b style="text-transform:capitalize">${esc(d)}</b><span class="badge b-${A.some(x=>x[0]=="r")?"r":A.length?"o":"g"}">${A.length?A.length+" point"+(A.length>1?"s":"")+" \u00e0 suivre":"RAS"}</span></div>
+${A.map(x=>`<div class="al"><span class="d d-${x[0]}"></span><div><div><b>${x[1]}</b></div><div class="mut">${x[2]}</div></div></div>`).join("")||"<div class='mut' style='margin-top:6px'>\u2705 Rien d\u2019urgent aujourd\u2019hui.</div>"}</div>`},
+glob=()=>{const B=(l,v,n,c)=>`<div style="margin:10px 0 2px"><div class="row sp" style="margin:0"><span>${l}</span><b>${v}</b></div><div class="bar"><i style="width:${n}%;${c?"background:var(--"+c+")":""}"></i></div></div>`,pc=(a,b)=>b?Math.round(100*a/b):0,R2=[];
+if(ok("act")){const d=S.act.filter(a=>a.ok).length;R2.push(B("Plan d\u2019action ex\u00e9cut\u00e9",d+" / "+S.act.length,pc(d,S.act.length)))}
+if(ok("parc")){const al=S.parc.filter(p=>p.u=="Maximale"||p.u=="Haute").length,ha=Math.round(10*S.parc.reduce((a,p)=>a+(p.ha||0),0))/10;R2.push(B("Parcelles sans alerte ("+S.parc.length+" suivies \u00b7 "+ha.toLocaleString("fr-FR")+" ha)",(S.parc.length-al)+" / "+S.parc.length,pc(S.parc.length-al,S.parc.length),al?"o":""))}
+if(ok("stk")){const g=S.stk.filter(s=>s.q>s.s).length;R2.push(B("Intrants au-dessus du seuil",g+" / "+S.stk.length,pc(g,S.stk.length),g<S.stk.length?"o":""))}
+if(ok("rap")){const it=S.rap.reduce((a,r)=>a.concat(r.items),[]),d=it.filter(x=>x.ok).length;R2.push(B("Recommandations des rapports appliqu\u00e9es",d+" / "+it.length,pc(d,it.length)))}
+if(ok("pisc")){const e=S.bas.filter(b=>b.st=="En \u00e9levage").length;R2.push(B("Bassins en \u00e9levage",e+" / "+S.bas.length,pc(e,S.bas.length)))}
+if(ok("ferm")){const m=S.mach.filter(x=>x.st=="Disponible").length;R2.push(B("Mat\u00e9riel disponible",m+" / "+S.mach.length,pc(m,S.mach.length),m<S.mach.length?"o":""))}
+let F="";if(ok("fin")){const T=totals();F=`<div class="grid" style="margin-top:12px"><div class="stat"><b>${fmt(T.r)}</b><span>recettes</span></div><div class="stat"><b>${fmt(T.d)}</b><span>d\u00e9penses</span></div></div><div class="stat" style="margin-top:10px"><b style="color:${T.m<0?"var(--r)":"var(--ac)"}">${fmt(T.m)}</b><span>marge globale</span></div>`}
+return `<h2>\ud83d\udcca R\u00e9sum\u00e9 global</h2><div class="card">${R2.join("")}${F}</div>`};
 const g=f=>(...a)=>{f(...a);save();render()};
 const addP=g(()=>{const n=v("pn");if(!n)return;S.parc.unshift({n,e:v("pe")||"Nouvelle parcelle",u:$("pu").value,a:v("pa")||"À définir",cu:v("pc"),sd:v("ps"),cy:nm("py")||0,ha:nm("pha")||0,j:[],ph:[]})}),
 addJ=g(i=>{const t=v("j"+i);if(!t)return;OP["p"+i]=1;S.parc[i].j.unshift({k:$("jk"+i).value,t,d:new Date().toLocaleDateString("fr-FR")})}),
